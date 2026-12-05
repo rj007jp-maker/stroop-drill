@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ストループ脳トレドリル</title>
+<style>
+:root{--bg:#f6f4ef;--ink:#1d2433;--sub:#5b6475;--card:#17203a;--line:#cfd3dc;--btn:#fff;--ok:#1f8f55;--ng:#c8372d;--accent:#2f4fd0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1420;--ink:#eef1f7;--sub:#a3acbf;--card:#1b2542;--line:#34405f;--btn:#1f2a49;--ok:#4cd08a;--ng:#ff7b72;--accent:#8fa8ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1420;--ink:#eef1f7;--sub:#a3acbf;--card:#1b2542;--line:#34405f;--btn:#1f2a49;--ok:#4cd08a;--ng:#ff7b72;--accent:#8fa8ff;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.4rem;margin:8px 0 4px}
+p{margin:0 0 12px}
+.sub{color:var(--sub)}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 16px}
+legend{padding:0 6px;font-weight:700}
+label{display:inline-flex;align-items:center;gap:8px;margin-right:20px;font-size:1.1rem;min-height:44px}
+input[type=radio]{width:22px;height:22px;accent-color:var(--accent)}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:14px;padding:16px 28px;font-size:1.3rem;font-weight:700;width:100%}
+.primary:focus-visible,.ans:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.how{background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.how b{display:inline-block}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:1.05rem}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.stage{background:var(--card);border-radius:20px;min-height:200px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.word{font-size:clamp(4rem,22vw,7.5rem);font-weight:800;letter-spacing:.04em}
+.msg{min-height:2rem;text-align:center;font-weight:700;font-size:1.15rem;margin-bottom:8px}
+.msg.ok{color:var(--ok)}.msg.ng{color:var(--ng)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ans{display:flex;align-items:center;gap:12px;background:var(--btn);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px;font-size:1.35rem;font-weight:700;min-height:64px;text-align:left}
+.ans:hover{border-color:var(--accent)}
+.ans:disabled{opacity:.6;cursor:default}
+.ans.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--btn))}
+.dot{width:28px;height:28px;border-radius:50%;flex:none;border:2px solid rgba(128,128,128,.5)}
+.key{margin-left:auto;font-size:.9rem;color:var(--sub);font-weight:400}
+.res{text-align:center}
+.score{font-size:3.2rem;font-weight:800;margin:4px 0}
+.stats{display:flex;justify-content:center;gap:24px;margin:8px 0 20px;flex-wrap:wrap}
+.stats div{background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:10px 18px}
+.stats small{display:block;color:var(--sub)}
+.stats b{font-size:1.4rem}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+@media (max-width:420px){.key{display:none}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="start">
+  <h1>ストループ脳トレドリル</h1>
+  <p class="sub">文字の意味ではなく、文字についている色を答えましょう。</p>
+  <div class="how">
+    <p>たとえば、<b style="color:#4da3ff;background:var(--card);padding:2px 10px;border-radius:8px;font-size:1.3rem">あか</b> と表示されたら、答えは「あお」です。</p>
+    <p style="margin:0">読んでしまう癖をおさえて、色だけを見るのがコツです。</p>
+  </div>
+  <fieldset>
+    <legend>表示する文字</legend>
+    <label><input type="radio" name="mode" value="hira" checked>ひらがな</label>
+    <label><input type="radio" name="mode" value="kanji">漢字</label>
+  </fieldset>
+  <fieldset>
+    <legend>問題数</legend>
+    <label><input type="radio" name="total" value="10" checked>10問</label>
+    <label><input type="radio" name="total" value="20">20問</label>
+    <label><input type="radio" name="total" value="30">30問</label>
+  </fieldset>
+  <button class="primary" id="go" type="button">はじめる</button>
+</section>
+
+<section id="quiz" hidden>
+  <div class="bar"><span id="count">1 / 10</span><span id="time" class="sub">0.0秒</span></div>
+  <div class="prog" aria-hidden="true"><i id="pbar"></i></div>
+  <div class="stage" aria-live="polite"><span class="word" id="word"></span></div>
+  <div class="msg" id="msg" aria-live="assertive"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="result" class="res" hidden>
+  <h1>おつかれさまでした</h1>
+  <div class="score" id="score"></div>
+  <div class="stats">
+    <div><small>正解率</small><b id="rate"></b></div>
+    <div><small>合計時間</small><b id="total"></b></div>
+    <div><small>1問あたり</small><b id="avg"></b></div>
+  </div>
+  <p class="sub" id="comment"></p>
+  <button class="primary" id="again" type="button">もう一度やる</button>
+</section>
+
+</main>
+<script>
+(function(){
+  var COLORS=[
+    {hira:"あか",kanji:"赤",c:"#ff5a5a"},
+    {hira:"あお",kanji:"青",c:"#4da3ff"},
+    {hira:"きいろ",kanji:"黄色",c:"#ffd43b"},
+    {hira:"みどり",kanji:"緑",c:"#3fd98b"},
+    {hira:"むらさき",kanji:"紫",c:"#c58bff"}
+  ];
+  var $=function(id){return document.getElementById(id)};
+  var mode="hira",total=10,idx=0,correct=0,locked=true,t0=0,timer=null,cur=null,prev=null;
+
+  function show(name){["start","quiz","result"].forEach(function(n){$(n).hidden=(n!==name)})}
+  function val(name){return document.querySelector('input[name="'+name+'"]:checked').value}
+
+  function buildButtons(){
+    var g=$("grid");g.innerHTML="";
+    COLORS.forEach(function(col,i){
+      var b=document.createElement("button");
+      b.type="button";b.className="ans";b.dataset.i=i;
+      b.innerHTML='<span class="dot" style="background:'+col.c+'"></span><span>'+col[mode]+'</span><span class="key">'+(i+1)+'</span>';
+      b.addEventListener("click",function(){answer(i)});
+      g.appendChild(b);
+    });
+  }
+
+  function start(){
+    mode=val("mode");total=parseInt(val("total"),10);
+    idx=0;correct=0;prev=null;
+    buildButtons();show("quiz");
+    t0=Date.now();
+    clearInterval(timer);
+    timer=setInterval(function(){$("time").textContent=((Date.now()-t0)/1000).toFixed(1)+"秒"},100);
+    next();
+  }
+
+  function next(){
+    if(idx>=total){return finish()}
+    var w,c;
+    do{
+      w=Math.floor(Math.random()*COLORS.length);
+      c=Math.floor(Math.random()*COLORS.length);
+    }while(w===c||(prev&&prev.c===c&&prev.w===w));
+    cur={w:w,c:c};prev=cur;
+    var el=$("word");
+    el.textContent=COLORS[w][mode];
+    el.style.color=COLORS[c].c;
+    $("count").textContent=(idx+1)+" / "+total;
+    $("pbar").style.width=(idx/total*100)+"%";
+    $("msg").textContent="";$("msg").className="msg";
+    Array.prototype.forEach.call($("grid").children,function(b){b.disabled=false;b.classList.remove("right")});
+    locked=false;
+  }
+
+  function answer(i){
+    if(locked)return;
+    locked=true;
+    var ok=(i===cur.c);
+    var m=$("msg");
+    Array.prototype.forEach.call($("grid").children,function(b){b.disabled=true});
+    if(ok){correct++;m.textContent="正解です";m.className="msg ok"}
+    else{
+      m.textContent="答えは「"+COLORS[cur.c][mode]+"」でした";m.className="msg ng";
+      $("grid").children[cur.c].classList.add("right");
+    }
+    idx++;
+    $("pbar").style.width=(idx/total*100)+"%";
+    setTimeout(next,ok?500:1400);
+  }
+
+  function finish(){
+    clearInterval(timer);
+    var sec=(Date.now()-t0)/1000;
+    var rate=Math.round(correct/total*100);
+    $("score").textContent=correct+" / "+total+"問";
+    $("rate").textContent=rate+"%";
+    $("total").textContent=sec.toFixed(1)+"秒";
+    $("avg").textContent=(sec/total).toFixed(1)+"秒";
+    $("comment").textContent=rate===100?"全問正解です。次は問題数を増やしてみましょう。":rate>=80?"よくできました。急がず、色だけを見るのがコツです。":"落ち着いて、もう一度挑戦してみましょう。慣れると速く答えられます。";
+    show("result");
+  }
+
+  $("go").addEventListener("click",start);
+  $("again").addEventListener("click",function(){show("start")});
+  document.addEventListener("keydown",function(e){
+    if($("quiz").hidden)return;
+    var n=parseInt(e.key,10);
+    if(n>=1&&n<=COLORS.length)answer(n-1);
+  });
+})();
+</script>
+</body>
+</html>
