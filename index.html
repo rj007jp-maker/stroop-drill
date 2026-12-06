@@ -114,7 +114,7 @@ button{font:inherit;cursor:pointer}
     COLORS.forEach(function(col,i){
       var b=document.createElement("button");
       b.type="button";b.className="ans";b.dataset.i=i;
-      b.innerHTML='<span class="dot" style="background:'+col.c+'"></span><span>'+col[mode]+'</span><span class="key">'+(i+1)+'</span>';
+      b.innerHTML='<span>'+col[mode]+'</span><span class="key">'+(i+1)+'</span>';
       b.addEventListener("click",function(){answer(i)});
       g.appendChild(b);
     });
