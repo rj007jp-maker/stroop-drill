@@ -44,6 +44,14 @@ button{font:inherit;cursor:pointer}
 .stats div{background:var(--btn);border:1px solid var(--line);border-radius:12px;padding:10px 18px}
 .stats small{display:block;color:var(--sub)}
 .stats b{font-size:1.4rem}
+.rankbox{background:var(--btn);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 16px;text-align:left}
+.rankhead{font-size:1.5rem;font-weight:800;text-align:center;margin-bottom:8px}
+.rankbox ol{list-style:none;margin:0;padding:0}
+.rankbox li{display:flex;gap:10px;align-items:baseline;padding:6px 8px;border-radius:8px;flex-wrap:wrap}
+.rankbox li.me{background:color-mix(in srgb,var(--accent) 20%,transparent);font-weight:700}
+.rankbox .n{width:3.2em;flex:none}
+.rankbox small{color:var(--sub);font-weight:400}
+.linkbtn{background:none;border:0;color:var(--sub);text-decoration:underline;padding:12px;margin-top:8px;width:100%;font-size:1rem}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.prog i{transition:none}}
 @media (max-width:420px){.key{display:none}}
@@ -70,7 +78,13 @@ button{font:inherit;cursor:pointer}
     <label><input type="radio" name="total" value="20">20問</label>
     <label><input type="radio" name="total" value="30">30問</label>
   </fieldset>
+  <fieldset>
+    <legend>答えのボタン</legend>
+    <label><input type="radio" name="dots" value="on">色つき</label>
+    <label><input type="radio" name="dots" value="off" checked>色なし（むずかしい）</label>
+  </fieldset>
   <button class="primary" id="go" type="button">はじめる</button>
+  <button class="linkbtn" id="clr" type="button">記録を消す</button>
 </section>
 
 <section id="quiz" hidden>
@@ -89,6 +103,7 @@ button{font:inherit;cursor:pointer}
     <div><small>合計時間</small><b id="total"></b></div>
     <div><small>1問あたり</small><b id="avg"></b></div>
   </div>
+  <div class="rankbox" id="rank"></div>
   <p class="sub" id="comment"></p>
   <button class="primary" id="again" type="button">もう一度やる</button>
 </section>
@@ -104,7 +119,7 @@ button{font:inherit;cursor:pointer}
     {hira:"むらさき",kanji:"紫",c:"#c58bff"}
   ];
   var $=function(id){return document.getElementById(id)};
-  var mode="hira",total=10,idx=0,correct=0,locked=true,t0=0,timer=null,cur=null,prev=null;
+  var mode="hira",total=10,idx=0,correct=0,locked=true,t0=0,timer=null,cur=null,prev=null,dots=false;
 
   function show(name){["start","quiz","result"].forEach(function(n){$(n).hidden=(n!==name)})}
   function val(name){return document.querySelector('input[name="'+name+'"]:checked').value}
@@ -114,14 +129,14 @@ button{font:inherit;cursor:pointer}
     COLORS.forEach(function(col,i){
       var b=document.createElement("button");
       b.type="button";b.className="ans";b.dataset.i=i;
-      b.innerHTML='<span>'+col[mode]+'</span><span class="key">'+(i+1)+'</span>';
+      b.innerHTML=(dots?'<span class="dot" style="background:'+col.c+'"></span>':'')+'<span>'+col[mode]+'</span><span class="key">'+(i+1)+'</span>';
       b.addEventListener("click",function(){answer(i)});
       g.appendChild(b);
     });
   }
 
   function start(){
-    mode=val("mode");total=parseInt(val("total"),10);
+    mode=val("mode");total=parseInt(val("total"),10);dots=(val("dots")==="on");
     idx=0;correct=0;prev=null;
     buildButtons();show("quiz");
     t0=Date.now();
@@ -164,6 +179,26 @@ button{font:inherit;cursor:pointer}
     setTimeout(next,ok?500:1400);
   }
 
+  function load(){try{var a=JSON.parse(localStorage.getItem("stroop_hist")||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
+  function save(a){try{localStorage.setItem("stroop_hist",JSON.stringify(a.slice(-300)))}catch(e){}}
+  function row(n,r,me){
+    return '<li'+(me?' class="me"':'')+'><span class="n">'+n+'位</span><span>'+r.c+'/'+r.t+'問　'+r.s.toFixed(1)+'秒</span><small>'+(r.m==="kanji"?"漢字":"ひらがな")+'・'+(r.k?"色つき":"色なし")+(me?'・今回':'')+'</small></li>';
+  }
+  function renderRank(sec){
+    var rec={t:total,m:mode,k:dots,c:correct,s:Math.round(sec*10)/10,d:Date.now()};
+    var all=load();all.push(rec);save(all);
+    var same=all.filter(function(r){return r.t===total});
+    same.sort(function(a,b){return a.c!==b.c?b.c-a.c:(a.s-b.s)||(a.d-b.d)});
+    var pos=same.indexOf(rec)+1,n=same.length,head;
+    if(n===1)head="初めての記録です";
+    else if(pos===1)head="1位！ ベスト更新です";
+    else head=n+"回中 "+pos+"位";
+    var html='<div class="rankhead">'+head+'</div><p class="sub" style="text-align:center;margin:0 0 8px">'+total+'問の記録（正解数が多い順、同じなら速い順）</p><ol>';
+    same.slice(0,5).forEach(function(r,i){html+=row(i+1,r,r===rec)});
+    if(pos>5)html+='<li style="justify-content:center">…</li>'+row(pos,rec,true);
+    $("rank").innerHTML=html+'</ol>';
+  }
+
   function finish(){
     clearInterval(timer);
     var sec=(Date.now()-t0)/1000;
@@ -173,10 +208,17 @@ button{font:inherit;cursor:pointer}
     $("total").textContent=sec.toFixed(1)+"秒";
     $("avg").textContent=(sec/total).toFixed(1)+"秒";
     $("comment").textContent=rate===100?"全問正解です。次は問題数を増やしてみましょう。":rate>=80?"よくできました。急がず、色だけを見るのがコツです。":"落ち着いて、もう一度挑戦してみましょう。慣れると速く答えられます。";
+    renderRank(sec);
     show("result");
   }
 
   $("go").addEventListener("click",start);
+  var clrArmed=false;
+  $("clr").addEventListener("click",function(){
+    if(!clrArmed){clrArmed=true;this.textContent="本当に消す場合は、もう一度押してください";return}
+    clrArmed=false;try{localStorage.removeItem("stroop_hist")}catch(e){}
+    this.textContent="記録を消しました";
+  });
   $("again").addEventListener("click",function(){show("start")});
   document.addEventListener("keydown",function(e){
     if($("quiz").hidden)return;
